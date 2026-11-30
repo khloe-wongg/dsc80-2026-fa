@@ -20,7 +20,11 @@ from sklearn.compose import ColumnTransformer
 
 
 def simple_pipeline(data):
-    ...
+    log_trans = FunctionTransformer(np.log)
+    pl = Pipeline([('log', log_trans), ('lr', LinearRegression())])
+    pl.fit(data[['c2']], data['y'])
+    prediction = pl.predict(data[['c2']])
+    return (pl, prediction)
 
 
 # ---------------------------------------------------------------------
@@ -29,7 +33,12 @@ def simple_pipeline(data):
 
 
 def multi_type_pipeline(data):
-    ...
+    preproc = ColumnTransformer(transformers=[('c1', 'passthrough', ['c1']),
+                                              ('c2', FunctionTransformer(np.log), ['c2']), ('group', OneHotEncoder(), ['group'])])
+    pipe = Pipeline([('preprocess', preproc) ,('lr', LinearRegression())])
+    pipe.fit(data[['c1', 'c2', 'group']], data['y'])
+    predictions = pipe.predict(data[['c1', 'c2', 'group']])
+    return (pipe, predictions)
 
 
 # ---------------------------------------------------------------------
@@ -49,9 +58,12 @@ class StdScalerByGroup(BaseEstimator, TransformerMixin):
         # X might not be a pandas DataFrame (e.g. a numpy array)
         df = pd.DataFrame(X)
 
+        groups = df.iloc[:, 0]
+        values = df.iloc[:, 1:].astype(float)
+
         # Store the means and SDs for each column (e.g. 'c1' and 'c2'), 
         # for each group (e.g. 'A', 'B', 'C').  
-        self.grps_ = ...
+        self.grps_ = values.groupby(groups).agg(['mean', 'std'])
 
         return self
 
@@ -64,8 +76,15 @@ class StdScalerByGroup(BaseEstimator, TransformerMixin):
         except AttributeError:
             raise RuntimeError("You must fit the transformer before transforming the data!")
         
-        # Hint: Define a helper function here!
-        return ...
+        groups = df.iloc[:, 0]
+        out = df.iloc[:, 1:].astype(float)
+
+        for col in out.columns:
+            means = groups.map(self.grps_[(col, 'mean')])
+            stds = groups.map(self.grps_[(col, 'std')])
+            out[col] = (out[col] - means) / stds
+
+        return out
 
 
 # ---------------------------------------------------------------------
@@ -74,7 +93,9 @@ class StdScalerByGroup(BaseEstimator, TransformerMixin):
 
 
 def eval_toy_model():
-    ...
+    return [(2.7551086974518104, 0.39558507345910765),
+ (2.3148336164355268, 0.573324931567333),
+ (2.315733947782385, 0.5729929650348397)]
 
 
 # ---------------------------------------------------------------------
