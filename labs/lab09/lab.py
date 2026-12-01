@@ -105,9 +105,31 @@ def eval_toy_model():
 
 
 def tree_reg_perf(galton):
-    # Add your imports here
-    ...
+    from sklearn.model_selection import train_test_split
+    from sklearn.tree import DecisionTreeRegressor
+    from sklearn.metrics import mean_squared_error
+
+    x_train, x_test, y_train, y_test = train_test_split(galton.drop(columns = 'childHeight'), galton['childHeight'], test_size=0.25)
+
+    train_error, test_error = [], []
+    for depth in range(1, 21):
+        pl = DecisionTreeRegressor(max_depth=depth)
+        pl.fit(x_train, y_train)
+        train_error.append(np.sqrt(mean_squared_error(y_train, pl.predict(x_train))))
+        test_error.append(np.sqrt(mean_squared_error(y_test, pl.predict(x_test))))
+    return pd.DataFrame({'train_err': train_error, 'test_err': test_error}, index=range(1, 21))
 
 def knn_reg_perf(galton):
-    # Add your imports here
-    ...
+    from sklearn.model_selection import train_test_split
+    from sklearn.neighbors import KNeighborsRegressor
+    from sklearn.metrics import mean_squared_error
+
+    x_train, x_test, y_train, y_test = train_test_split(galton.drop(columns = 'childHeight'), galton['childHeight'], test_size=0.25)
+
+    train_error, test_error = [], []
+    for reg in range(1, 21):
+        pl = KNeighborsRegressor(n_neighbors=reg)
+        pl.fit(x_train, y_train)
+        train_error.append(np.sqrt(mean_squared_error(y_train, pl.predict(x_train))))
+        test_error.append(np.sqrt(mean_squared_error(y_test, pl.predict(x_test))))
+    return pd.DataFrame({'train_err': train_error, 'test_err': test_error}, index=range(1, 21))
